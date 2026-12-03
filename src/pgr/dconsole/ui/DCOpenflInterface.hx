@@ -1,16 +1,14 @@
 #if openfl
 package pgr.dconsole.ui;
 
-import flash.display.MovieClip;
-import flash.display.Sprite;
-import flash.Lib;
-import flash.text.TextField;
-import flash.text.TextFieldAutoSize;
-import flash.text.TextFieldType;
-import flash.text.TextFormat;
-import flash.text.TextFormatAlign;
-import openfl.display.Stage;
+import openfl.display.Sprite;
+import openfl.Lib;
+import openfl.text.TextField;
+import openfl.text.TextFieldType;
+import openfl.text.TextFormat;
+import openfl.text.TextFormatAlign;
 import openfl.events.Event;
+import openfl.events.MouseEvent;
 import pgr.dconsole.DCThemes.Theme;
 
 /**
@@ -42,6 +40,14 @@ class DCOpenflInterface extends Sprite implements DCInterface
 	var txtConsole:TextField;
 	var txtPrompt:TextField;
 
+	var lineCount:Int = 0;
+	var rebuilding:Bool = false;
+	var dragY:Float = -1;
+	var dragLine:Int = 0;
+
+	public var uiScale(default, null):Float = 1;
+	public var defaultFont:Null<String> = null;
+
 	public function new(heightPt:Float, align:String) {
 		super();
 		Lib.current.stage.addChild(this); // by default the interface adds itself to the stage.
@@ -65,6 +71,53 @@ class DCOpenflInterface extends Sprite implements DCInterface
 
 		onResize();
 		Lib.current.stage.addEventListener(Event.RESIZE, onResize);
+		consoleDisplay.addEventListener(MouseEvent.MOUSE_DOWN, onConsoleDown);
+		consoleDisplay.addEventListener(MouseEvent.MOUSE_WHEEL, onConsoleWheel);
+	}
+
+	public function setHeight(percent:Float) {
+		if (percent <= 0 || percent > 100) percent = 100;
+		if (percent > 1) percent = percent / 100;
+		heightPt = percent;
+		onResize();
+	}
+
+	public function setAlign(align:String) {
+		yAlign = align;
+		onResize();
+	}
+
+	public function setUIScale(scale:Float) {
+		uiScale = scale <= 0 ? 1 : scale;
+		setConsoleFont(defaultFont, false, Std.int(14 * uiScale));
+		setPromptFont(defaultFont, false, Std.int(16 * uiScale));
+		setMonitorFont(defaultFont, false, Std.int(14 * uiScale));
+		setProfilerFont(defaultFont, false, Std.int(14 * uiScale));
+		onResize();
+	}
+
+	function onConsoleDown(e:MouseEvent) {
+		dragY = e.stageY;
+		dragLine = txtConsole.scrollV;
+		Lib.current.stage.addEventListener(MouseEvent.MOUSE_MOVE, onConsoleDrag);
+		Lib.current.stage.addEventListener(MouseEvent.MOUSE_UP, onConsoleUp);
+	}
+
+	function onConsoleDrag(e:MouseEvent) {
+		if (dragY < 0) return;
+		var lineHeight = Math.max(1, txtConsole.textHeight / Math.max(1, txtConsole.numLines));
+		var target = dragLine + Std.int((dragY - e.stageY) / lineHeight);
+		txtConsole.scrollV = Std.int(Math.max(1, Math.min(txtConsole.maxScrollV, target)));
+	}
+
+	function onConsoleUp(e:MouseEvent) {
+		dragY = -1;
+		Lib.current.stage.removeEventListener(MouseEvent.MOUSE_MOVE, onConsoleDrag);
+		Lib.current.stage.removeEventListener(MouseEvent.MOUSE_UP, onConsoleUp);
+	}
+
+	function onConsoleWheel(e:MouseEvent) {
+		txtConsole.scrollV = Std.int(Math.max(1, Math.min(txtConsole.maxScrollV, txtConsole.scrollV - e.delta)));
 	}
 
 	function onResize(e:Event = null) {
@@ -87,7 +140,8 @@ class DCOpenflInterface extends Sprite implements DCInterface
 	function createConsoleDisplay() {
 		consoleDisplay = new Sprite();
 		consoleDisplay.alpha = DCThemes.current.CON_TXT_A;
-		consoleDisplay.mouseEnabled = false;
+		consoleDisplay.mouseEnabled = true;
+		consoleDisplay.mouseChildren = false;
 		addChild(consoleDisplay);
 
 		promptDisplay = new Sprite();
@@ -302,6 +356,13 @@ class DCOpenflInterface extends Sprite implements DCInterface
 	//  PUBLIC METHODS
 	//---------------------------------------------------------------------------------
 	public function log(data:Dynamic, color:Int) {
+		lineCount += Std.string(data).split("\n").length;
+		if (!rebuilding && console != null && lineCount > console.maxEntries * 2) {
+			rebuilding = true;
+			console.setFilter(console.filter);
+			rebuilding = false;
+			return;
+		}
 		// Adds text to console interface
 		var tf = txtConsole;
 		tf.appendText(Std.string(data) + '\n');
@@ -321,9 +382,7 @@ class DCOpenflInterface extends Sprite implements DCInterface
 	}
 
 	public function moveCarretToEnd() {
-		#if !(cpp || neko)
 		txtPrompt.setSelection(txtPrompt.length, txtPrompt.length);
-		#end
 	}
 
 	public function scrollConsoleUp() {
@@ -346,10 +405,11 @@ class DCOpenflInterface extends Sprite implements DCInterface
 	 * Brings this display object to the front of display list.
 	 */
 	public function toFront() {
-		parent.setChildIndex(this, parent.numChildren - 1);
+		if (parent != null) parent.setChildIndex(this, parent.numChildren - 1);
 	}
 
 	public function setConsoleFont(font:String = null, embed:Bool = false, size:Int = 14, bold:Bool = false, italic:Bool = false, underline:Bool = false ){
+		if (font == null) font = defaultFont;
 		#if (flash || html5)
 		if (font == null) {
 		#else
@@ -364,6 +424,7 @@ class DCOpenflInterface extends Sprite implements DCInterface
 
 
 	public function setPromptFont(font:String = null, embed:Bool = false, size:Int = 16, bold:Bool = false, ?italic:Bool = false, underline:Bool = false ){
+		if (font == null) font = defaultFont;
 		#if (flash || html5)
 		if (font == null) {
 		#else
@@ -377,6 +438,7 @@ class DCOpenflInterface extends Sprite implements DCInterface
 	}
 
 	public function setProfilerFont(font:String = null, embed:Bool = false, size:Int = 14, bold:Bool = false, ?italic:Bool = false, underline:Bool = false ){
+		if (font == null) font = defaultFont;
 		#if (flash || html5)
 		if (font == null) {
 		#else
@@ -390,6 +452,7 @@ class DCOpenflInterface extends Sprite implements DCInterface
 	}
 
 	public function setMonitorFont(font:String = null, embed:Bool = false, size:Int = 14, bold:Bool = false, ?italic:Bool = false, underline:Bool = false ){
+		if (font == null) font = defaultFont;
 		#if (flash || html5)
 		if (font == null) {
 		#else
@@ -443,6 +506,7 @@ class DCOpenflInterface extends Sprite implements DCInterface
 
 	public function clearConsole() {
 		txtConsole.text = "";
+		lineCount = 0;
 	}
 
 

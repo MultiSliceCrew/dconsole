@@ -36,6 +36,9 @@ class DCCommands
 	public var hScriptParser:Parser;
 	public var hScriptInterp:DCInterp;
 	public var printErrorStack:Bool = false;
+	public var maxOutputDepth:Int = 2;
+	public var maxOutputItems:Int = 30;
+	public var lastResult:Dynamic = null;
 	
 	private var _console:DConsole;
 
@@ -49,6 +52,101 @@ class DCCommands
 		hScriptInterp = new DCInterp();
 		hScriptInterp.variables.set("objectsMap", objectsMap);
 		registerClass(Math, "Math");
+		registerClass(Std, "Std");
+		registerClass(StringTools, "StringTools");
+		registerClass(Reflect, "Reflect");
+		registerClass(Type, "Type");
+		registerClass(Lambda, "Lambda");
+	}
+
+	public static function splitArgs(input:String):Array<String> {
+		var result:Array<String> = [];
+		var current = new StringBuf();
+		var quote = 0;
+		var hasToken = false;
+		var i = 0;
+		while (i < input.length) {
+			var c = input.charCodeAt(i);
+			if (quote != 0) {
+				if (c == "\\".code && i + 1 < input.length) {
+					i++;
+					current.addChar(input.charCodeAt(i));
+				} else if (c == quote) {
+					quote = 0;
+				} else {
+					current.addChar(c);
+				}
+			} else if (c == '"'.code || c == "'".code) {
+				quote = c;
+				hasToken = true;
+			} else if (c == " ".code || c == "\t".code) {
+				if (hasToken) {
+					result.push(current.toString());
+					current = new StringBuf();
+					hasToken = false;
+				}
+			} else {
+				current.addChar(c);
+				hasToken = true;
+			}
+			i++;
+		}
+		if (hasToken) {
+			result.push(current.toString());
+		}
+		return result;
+	}
+
+	public function run(input:String):Dynamic {
+		var code = StringTools.trim(input);
+		if (!StringTools.endsWith(code, ";") && !StringTools.endsWith(code, "}")) {
+			code += ";";
+		}
+		var program = hScriptParser.parseString(code, "console");
+		hScriptInterp.beginRun();
+		var result = hScriptInterp.exprReturn(program);
+		lastResult = result;
+		hScriptInterp.variables.set("_", result);
+		return result;
+	}
+
+	public function describe(value:Dynamic):String {
+		return hscript.Inspect.valueToString(value, maxOutputDepth, maxOutputItems);
+	}
+
+	public function formatError(e:Dynamic):String {
+		if (Std.isOfType(e, hscript.Expr.Error)) {
+			return hscript.Printer.errorToString(e);
+		}
+		return Std.string(e);
+	}
+
+	public function complete(input:String):Array<String> {
+		var r = ~/([A-Za-z_][A-Za-z0-9_\.]*)$/;
+		if (!r.match(input)) {
+			return [];
+		}
+		var path = r.matched(1);
+		var dot = path.lastIndexOf(".");
+		var results:Array<String> = [];
+		if (dot < 0) {
+			var lower = path.toLowerCase();
+			for (name in hScriptInterp.variables.keys()) {
+				if (StringTools.startsWith(name.toLowerCase(), lower)) results.push(name);
+			}
+			for (command in commandsMap) {
+				if (StringTools.startsWith(command.alias, lower) && results.indexOf(command.alias) < 0) results.push(command.alias);
+			}
+			results.sort(function(a, b) return a.toLowerCase() < b.toLowerCase() ? -1 : 1);
+			return results;
+		}
+		var target:Dynamic = null;
+		try {
+			target = run(path.substr(0, dot));
+		} catch (e:Dynamic) {
+			return [];
+		}
+		return hscript.Inspect.complete(target, path.substr(dot + 1));
 	}
 	
 	public function registerClass(cls:Class<Dynamic>, alias:String) {
@@ -66,7 +164,10 @@ class DCCommands
 	 */
 	public function evaluate(input:String) {
 		
-		var args:Array<String> = input.split(' ');
+		var args:Array<String> = splitArgs(input);
+		if (args.length == 0) {
+			return;
+		}
 		var commandName = args[0].toLowerCase();
 		if (commandName != null && commandName != '') {
 			for (command in commandsMap.iterator()) {
@@ -74,7 +175,11 @@ class DCCommands
 					
 					// Command found, execute command instead of using hscrit interp
 					args.shift();
-					command.callback(args);
+					try {
+						command.callback(args);
+					} catch (e:Dynamic) {
+						_console.logError(command.alias + ": " + formatError(e));
+					}
 					return;
 				}
 			}
@@ -82,14 +187,9 @@ class DCCommands
 		
 		// hscript interp handle input
 		try {
-			if (StringTools.endsWith(StringTools.trim(input), ";") == false) {
-				input = StringTools.trim(input) + ";";
-			}
-			var program = hScriptParser.parseString(input);
-			// using exprReturn instead of execute to skip interp internal state reset.
-			var result = hScriptInterp.exprReturn(program); 
-			if (Std.is(result, Float) || Std.is(result, Bool) || result != null) { 
-				_console.logConfirmation(result);
+			var result = run(input);
+			if (result != null) {
+				_console.logConfirmation(describe(result));
 			}
 			
 		} 
@@ -100,7 +200,7 @@ class DCCommands
 					_console.log(entry);
 				}
 			}
-			_console.logError(Std.string(e));
+			_console.logError(formatError(e));
 		} 
 		
 	}
@@ -190,6 +290,7 @@ class DCCommands
 			functionsMap.remove(alias);
 			hScriptInterp.variables.remove(alias);
 			_console.logInfo(alias + " unregistered.");
+			return;
 		}
 		_console.logError(alias + " not found.");
 	}
@@ -201,6 +302,7 @@ class DCCommands
 			objectsMap.remove(alias);
 			hScriptInterp.variables.remove(alias); // registers var in hscript
 			_console.logInfo(alias + " unregistered.");
+			return;
 		}
 		_console.logError(alias + " not found.");
 	}

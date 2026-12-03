@@ -2,6 +2,19 @@
 V 5x
 ##################################################################
 
+5.1.0
+* Updated the OpenFL input and interface for OpenFL 9 and Haxe 4.
+* Uses hscript time limits, Inspect output and readable error messages.
+* TAB autocompletes registered names, commands and object fields while the prompt has text.
+* Log entries keep their level and time, with filters, listeners, export and a size limit.
+* Persistent input history with a size limit.
+* Commands: history, filter, inspect, fields, type, time, watch, unwatch, vars, echo, timelimit, copy and save.
+* Quoted command arguments.
+* Monitor functions and watched expressions.
+* Touch hold toggle, drag and wheel scrolling, UI scale, height and default font.
+* Keyboard input is kept from the game while the console is open.
+* DC API: toggleConsole, visible, monitorFunction, unmonitor, watch, setFilter, addLogListener, captureTrace, exportLog, setHistoryPersistence, setTimeLimit, setVariable, run, complete, onShow, onHide, setTouchToggle, setBlockGameInput, setHeight and setUIScale.
+
 5.0.0
 * Added Luxe support.
 

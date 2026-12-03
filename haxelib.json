@@ -1,12 +1,12 @@
 {
 	"name": "dconsole",
-	"url" : "https://github.com/ProG4mr/dconsole",
+	"url" : "https://github.com/MultiSliceCrew/dconsole",
 	"license": "MIT",
 	"tags": ["cross", "console", "logger", "monitor", "profiler", "utility", "game"],
 	"description": "A real-time console with multiple utilities like scripting, logging, monitoring, profiling etc.",
-	"version": "4.3.2",
+	"version": "5.1.0",
 	"classPath": "src",
-	"releasenote": "Updated to hscript 2.0.4",
+	"releasenote": "OpenFL 9 and Haxe 4 updates, autocomplete, log filters and listeners, watches, persistent history, touch toggle and new commands",
 	"contributors": ["prog4mr"],
-	"dependencies": { "hscript": "2.0.4" }
+	"dependencies": { "hscript": "" }
 }

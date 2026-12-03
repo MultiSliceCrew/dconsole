@@ -50,6 +50,21 @@ class DCMonitor {
 		fields.push(mfield);
 	}
 
+	public function addFunction(getter:Void->Dynamic, alias:String) {
+		removeField(alias);
+		fields.push({object: {value: getter}, field: "value", alias: alias});
+	}
+
+	public function removeField(alias:String):Bool {
+		for (field in fields) {
+			if (field.alias == alias) {
+				fields.remove(field);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public function clear() {
 		fields = new Array<MonitorField>();
 	}
@@ -63,7 +78,16 @@ class DCMonitor {
 		var output = new Array<String>();
 
 		for (v in fields) {
-			output.push(v.alias + ': ' + Reflect.getProperty(v.object, v.field) + '\n');
+			var value:Dynamic = null;
+			try {
+				value = Reflect.getProperty(v.object, v.field);
+				if (Reflect.isFunction(value)) {
+					value = Reflect.callMethod(v.object, value, []);
+				}
+			} catch (e:Dynamic) {
+				value = "error: " + Std.string(e);
+			}
+			output.push(v.alias + ': ' + Std.string(value) + '\n');
 		}
 
 		console.interfc.writeMonitorOutput(output);

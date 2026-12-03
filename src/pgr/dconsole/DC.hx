@@ -25,7 +25,7 @@ import pgr.dconsole.ui.DCKhaInterface;
 @:expose
 class DC
 {
-	inline static public var VERSION = "5.0.0";
+	inline static public var VERSION = "5.1.0";
 	/** Aligns console to bottom */
 	static public var ALIGN_DOWN:String = "DOWN";
 	/** Aligns console to top */
@@ -430,6 +430,162 @@ class DC
 	public static function eval(expr:String) {
 		checkInstance();
 		instance.commands.evaluate(expr);
+	}
+
+	public static var initialized(get, never):Bool;
+
+	static function get_initialized():Bool {
+		return instance != null;
+	}
+
+	public static var visible(get, never):Bool;
+
+	static function get_visible():Bool {
+		return instance != null && instance.visible;
+	}
+
+	public static function toggleConsole() {
+		checkInstance();
+		instance.toggleConsole();
+	}
+
+	public static function setAutocompleteKey(keyCode:Int, ctrlKey:Bool = false, shiftKey:Bool = false, altKey:Bool = false) {
+		checkInstance();
+		instance.setAutocompleteKey(keyCode, ctrlKey, shiftKey, altKey);
+	}
+
+	public static function monitorFunction(getter:Void->Dynamic, alias:String) {
+		checkInstance();
+		instance.monitor.addFunction(getter, alias);
+	}
+
+	public static function unmonitor(alias:String):Bool {
+		checkInstance();
+		return instance.monitor.removeField(alias) || instance.removeWatch(alias);
+	}
+
+	public static function watch(expression:String, ?alias:String) {
+		checkInstance();
+		var commands = instance.commands;
+		instance.addWatch(alias == null ? expression : alias, function() {
+			try {
+				return commands.describe(commands.run(expression));
+			} catch (e:Dynamic) {
+				return "error: " + commands.formatError(e);
+			}
+		});
+	}
+
+	public static function setMaxEntries(count:Int) {
+		checkInstance();
+		instance.maxEntries = count < 10 ? 10 : count;
+	}
+
+	public static function setMaxHistory(count:Int) {
+		checkInstance();
+		instance.maxHistory = count < 1 ? 1 : count;
+	}
+
+	public static function setFilter(filter:String) {
+		checkInstance();
+		instance.setFilter(filter);
+	}
+
+	public static function setTimestamps(enabled:Bool) {
+		checkInstance();
+		instance.showTimestamps = enabled;
+	}
+
+	public static function addLogListener(listener:DConsole.LogEntry->Void) {
+		checkInstance();
+		instance.addLogListener(listener);
+	}
+
+	public static function removeLogListener(listener:DConsole.LogEntry->Void) {
+		if (instance != null) instance.removeLogListener(listener);
+	}
+
+	public static function captureTrace(enabled:Bool = true) {
+		checkInstance();
+		instance.captureTrace(enabled);
+	}
+
+	public static function exportLog(onlyFiltered:Bool = false):String {
+		checkInstance();
+		return instance.exportLog(onlyFiltered);
+	}
+
+	public static function setHistoryPersistence(key:Null<String>) {
+		checkInstance();
+		instance.setHistoryPersistence(key);
+	}
+
+	public static function setTimeLimit(seconds:Float) {
+		checkInstance();
+		instance.commands.hScriptInterp.timeLimit = seconds < 0 ? 0 : seconds;
+	}
+
+	public static function setVariable(name:String, value:Dynamic) {
+		checkInstance();
+		instance.commands.hScriptInterp.variables.set(name, value);
+	}
+
+	public static function run(expression:String):Dynamic {
+		checkInstance();
+		return instance.commands.run(expression);
+	}
+
+	public static function complete(text:String):Array<String> {
+		checkInstance();
+		return instance.commands.complete(text);
+	}
+
+	public static function onShow(callback:Null<Void->Void>) {
+		checkInstance();
+		instance.onShow = callback;
+	}
+
+	public static function onHide(callback:Null<Void->Void>) {
+		checkInstance();
+		instance.onHide = callback;
+	}
+
+	public static function setTouchToggle(fingers:Int, holdTime:Float = 1) {
+		checkInstance();
+		#if (openfl && !js)
+		if (Std.isOfType(instance.input, pgr.dconsole.input.DCOpenflInput)) {
+			(cast instance.input : pgr.dconsole.input.DCOpenflInput).setTouchToggle(fingers, holdTime);
+		}
+		#end
+	}
+
+	public static function setBlockGameInput(block:Bool) {
+		checkInstance();
+		#if (openfl && !js)
+		if (Std.isOfType(instance.input, pgr.dconsole.input.DCOpenflInput)) {
+			(cast instance.input : pgr.dconsole.input.DCOpenflInput).blockGameInput = block;
+		}
+		#end
+	}
+
+	public static function setHeight(percent:Float) {
+		checkInstance();
+		#if (openfl && !js)
+		if (Std.isOfType(instance.interfc, DCOpenflInterface)) {
+			(cast instance.interfc : DCOpenflInterface).setHeight(percent);
+		}
+		#end
+	}
+
+	public static function setUIScale(scale:Float, ?font:String) {
+		checkInstance();
+		#if (openfl && !js)
+		if (Std.isOfType(instance.interfc, DCOpenflInterface)) {
+			var ui:DCOpenflInterface = cast instance.interfc;
+			if (font != null) ui.defaultFont = font;
+			ui.setUIScale(scale);
+		}
+		#end
 	}
 
 	//---------------------------------------------------------------------------------
