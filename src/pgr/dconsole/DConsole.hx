@@ -55,6 +55,7 @@ class DConsole {
 	public var monitor:DCMonitor;
 	public var profiler:DCProfiler;
 	public var commands:DCCommands;
+	public var scripting:DCScripting;
 
 	/** console toggle key */
 	public var consoleKey:SCKey;
@@ -163,6 +164,8 @@ class DConsole {
 		commands.registerCommand(commandEcho, "echo", "", "Prints text");
 		commands.registerCommand(commandTimeLimit, "timelimit", "", "Sets the time limit for expressions in seconds", "TIMELIMIT seconds (0 disables it)");
 		commands.registerCommand(commandCopy, "copy", "", "Copies the log or the last result to the clipboard", "COPY [LOG | RESULT]");
+		scripting = new DCScripting(this);
+		scripting.register(commands);
 		#if sys
 		commands.registerCommand(commandSave, "save", "", "Saves the log to a file", "SAVE path");
 		#end
@@ -240,6 +243,7 @@ class DConsole {
 		if (key == null) {
 			return;
 		}
+		scripting.load(key);
 		#if openfl
 		try {
 			var save = openfl.net.SharedObject.getLocal(key);

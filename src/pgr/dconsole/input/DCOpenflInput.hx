@@ -102,7 +102,13 @@ class DCOpenflInput implements DCInput {
 	}
 
 	function onKeyDown(e:KeyboardEvent):Void {
-		if (!console.enabled || !console.visible) {
+		if (!console.enabled) {
+			return;
+		}
+		if (!console.visible) {
+			if (console.scripting != null && console.scripting.handleKey(e.keyCode, e.ctrlKey, e.shiftKey, e.altKey) && blockGameInput) {
+				e.stopImmediatePropagation();
+			}
 			return;
 		}
 		if (matchesKey(console.autocompleteKey, e) && console.interfc.getInputTxt() != "") {

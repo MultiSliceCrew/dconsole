@@ -163,6 +163,14 @@ class DCCommands
 	 * Otherwise let the interpreter handle the input.
 	 */
 	public function evaluate(input:String) {
+		if (_console.scripting != null) {
+			_console.scripting.evaluate(input);
+			return;
+		}
+		evaluateSingle(input);
+	}
+
+	public function evaluateSingle(input:String) {
 		
 		var args:Array<String> = splitArgs(input);
 		if (args.length == 0) {

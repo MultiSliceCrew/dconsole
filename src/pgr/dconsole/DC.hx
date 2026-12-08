@@ -596,4 +596,44 @@ class DC
 			init();
 		}
 	}
+
+	public static function alias(name:String, command:String) {
+		checkInstance();
+		instance.scripting.setAlias(name, command);
+	}
+
+	public static function unalias(name:String):Bool {
+		checkInstance();
+		return instance.scripting.removeAlias(name);
+	}
+
+	public static function bind(key:String, command:String):Bool {
+		checkInstance();
+		return instance.scripting.bind(key, command);
+	}
+
+	public static function unbind(key:String):Bool {
+		checkInstance();
+		return instance.scripting.unbind(key);
+	}
+
+	public static function every(seconds:Float, command:String):Int {
+		checkInstance();
+		return instance.scripting.schedule(command, seconds, true);
+	}
+
+	public static function after(seconds:Float, command:String):Int {
+		checkInstance();
+		return instance.scripting.schedule(command, seconds, false);
+	}
+
+	public static function stopTask(id:Int):Bool {
+		checkInstance();
+		return instance.scripting.stopTask(id);
+	}
+
+	public static function runScript(source:String):Int {
+		checkInstance();
+		return instance.scripting.runScript(source);
+	}
 }
