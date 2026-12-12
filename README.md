@@ -132,6 +132,17 @@ DConsole can also run on html5 / javascript using jquery-terminal to process inp
 
 Notes: dead code elimination must be off ```-dce no```, otherwise problems may occur. You can also refer to this repo github pages [github pages](http://tiagolr.github.io/dconsole/) to see how to use dconsole with html5.
 
+####Pipes, snapshots and search <br/>
+Send what a command or expression prints through filters with `|`:
+```
+inspect game 2 | grep health | head 5
+commands | grep save | count
+```
+Filters: `GREP [-v] text`, `HEAD n`, `TAIL n`, `COUNT`, `SORT`, `UNIQ`. `||` still works as a logical or in expressions.
+
+`SNAPSHOT name expression` saves the fields of an object and `DIFF name` shows which ones changed since then (`DIFF name UPDATE` saves the new values).
+`FIND text` searches field names in every registered object and class. `MARK label` adds a marker to the log and `SINCE` shows everything logged after it.
+
 ####Tips and Tricks <br/>
 
 * *DC.init(100)* will start the console with 100% height.

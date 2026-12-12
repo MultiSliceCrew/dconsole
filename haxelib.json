@@ -4,9 +4,9 @@
 	"license": "MIT",
 	"tags": ["cross", "console", "logger", "monitor", "profiler", "utility", "game"],
 	"description": "A real-time console with multiple utilities like scripting, logging, monitoring, profiling etc.",
-	"version": "5.2.0",
+	"version": "5.3.0",
 	"classPath": "src",
-	"releasenote": "Aliases with arguments, command chaining with ;, scheduled tasks, key binds, grep and script files",
+	"releasenote": "Pipes with grep, head, tail, count, sort and uniq, snapshots and diff, find, mark and since",
 	"contributors": ["prog4mr"],
 	"dependencies": { "hscript": "" }
 }
