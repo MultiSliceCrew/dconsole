@@ -52,6 +52,9 @@ class DCScripting {
 		if (trimmed.length == 0) {
 			return;
 		}
+		if (console.tools != null && console.tools.runPipe(trimmed)) {
+			return;
+		}
 		var parts = splitChain(trimmed);
 		if (parts.length > 1 && isCommandLine(parts[0])) {
 			for (part in parts) {

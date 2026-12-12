@@ -56,6 +56,8 @@ class DConsole {
 	public var profiler:DCProfiler;
 	public var commands:DCCommands;
 	public var scripting:DCScripting;
+	public var tools:DCTools;
+	var captures:Array<Array<LogEntry>> = [];
 
 	/** console toggle key */
 	public var consoleKey:SCKey;
@@ -166,6 +168,8 @@ class DConsole {
 		commands.registerCommand(commandCopy, "copy", "", "Copies the log or the last result to the clipboard", "COPY [LOG | RESULT]");
 		scripting = new DCScripting(this);
 		scripting.register(commands);
+		tools = new DCTools(this);
+		tools.register(commands);
 		#if sys
 		commands.registerCommand(commandSave, "save", "", "Saves the log to a file", "SAVE path");
 		#end
@@ -604,6 +608,10 @@ class DConsole {
 			level: levelOf(color),
 			time: haxe.Timer.stamp(),
 		};
+		if (captures.length > 0) {
+			captures[captures.length - 1].push(entry);
+			return;
+		}
 		entries.push(entry);
 		if (entries.length > maxEntries) {
 			entries.splice(0, entries.length - maxEntries);
@@ -632,6 +640,17 @@ class DConsole {
 				'document.dispatchEvent(event);'
 			);
 		#end
+	}
+
+	/**
+	 * Collects everything logged until `endCapture`, instead of showing it.
+	 */
+	public function beginCapture() {
+		captures.push([]);
+	}
+
+	public function endCapture():Array<LogEntry> {
+		return captures.length > 0 ? captures.pop() : [];
 	}
 
 	public function logConfirmation(data:Dynamic) {
